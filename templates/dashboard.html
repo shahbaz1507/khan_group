@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">Dashboard</h4>
+    <small class="text-muted">Overview for {{ month }}</small>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <label class="text-muted mb-0" style="font-size:.85rem;">Select Month:</label>
+    <input type="month" value="{{ month }}" class="form-control form-control-sm" style="width:auto;"
+           onchange="window.location='?month='+this.value">
+  </div>
+</div>
+
+<!-- ── Stat Cards ─────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card card h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#dbeafe;color:#1e40af;"><i class="bi bi-arrow-up-circle-fill"></i></div>
+        <div>
+          <div class="stat-label">Total Income</div>
+          <div class="stat-value text-success">{{ "{:,.0f}".format(total_income) }}</div>
+          <small class="text-muted">PKR</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card card h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#fee2e2;color:#991b1b;"><i class="bi bi-arrow-down-circle-fill"></i></div>
+        <div>
+          <div class="stat-label">Total Expense</div>
+          <div class="stat-value text-danger">{{ "{:,.0f}".format(total_expense) }}</div>
+          <small class="text-muted">PKR</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card card h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#d1fae5;color:#065f46;"><i class="bi bi-wallet2"></i></div>
+        <div>
+          <div class="stat-label">Net Balance</div>
+          <div class="stat-value {% if net_balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+            {{ "{:,.0f}".format(net_balance) }}
+          </div>
+          <small class="text-muted">PKR</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card card h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#fef3c7;color:#92400e;"><i class="bi bi-credit-card-2-front-fill"></i></div>
+        <div>
+          <div class="stat-label">Loan Remaining</div>
+          <div class="stat-value text-warning">{{ "{:,.0f}".format(total_loan_remaining) }}</div>
+          <small class="text-muted">PKR</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Module Summary ─────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  {% if current_user.role in ('admin','subuser1') %}
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 mb-0"><i class="bi bi-truck me-2 text-primary"></i>Transport</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Income</span><strong class="text-success">PKR {{ "{:,.0f}".format(t_income) }}</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Expense</span><strong class="text-danger">PKR {{ "{:,.0f}".format(t_expense) }}</strong></div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between"><span class="fw-600" style="font-size:.85rem;">Profit</span><strong class="{% if t_profit>=0 %}text-success{% else %}text-danger{% endif %}">PKR {{ "{:,.0f}".format(t_profit) }}</strong></div>
+        <a href="{{ url_for('transport.index') }}" class="btn btn-sm btn-outline-primary mt-2 w-100">View Details</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 mb-0"><i class="bi bi-bus-front me-2 text-info"></i>School</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Fees Collected</span><strong class="text-success">PKR {{ "{:,.0f}".format(s_income) }}</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Expense</span><strong class="text-danger">PKR {{ "{:,.0f}".format(s_expense) }}</strong></div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between"><span class="fw-600" style="font-size:.85rem;">Profit</span><strong class="{% if s_profit>=0 %}text-success{% else %}text-danger{% endif %}">PKR {{ "{:,.0f}".format(s_profit) }}</strong></div>
+        <a href="{{ url_for('school.index') }}" class="btn btn-sm btn-outline-info mt-2 w-100">View Details</a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  {% if current_user.role in ('admin','subuser2') %}
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 mb-0"><i class="bi bi-house-heart me-2 text-warning"></i>Family</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Rental Income</span><strong class="text-success">PKR {{ "{:,.0f}".format(f_income) }}</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Household Exp.</span><strong class="text-danger">PKR {{ "{:,.0f}".format(f_expense) }}</strong></div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between"><span class="fw-600" style="font-size:.85rem;">Net</span><strong class="{% if f_profit>=0 %}text-success{% else %}text-danger{% endif %}">PKR {{ "{:,.0f}".format(f_profit) }}</strong></div>
+        <a href="{{ url_for('family.index') }}" class="btn btn-sm btn-outline-warning mt-2 w-100">View Details</a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Chart ──────────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-0">
+        <h6 class="fw-600 mb-0"><i class="bi bi-bar-chart-line me-2"></i>6-Month Overview</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="overviewChart" height="100"></canvas>
+      </div>
+    </div>
+  </div>
+  {% if current_user.role == 'admin' %}
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0">
+        <h6 class="fw-600 mb-0"><i class="bi bi-credit-card me-2"></i>Active Loans</h6>
+      </div>
+      <div class="card-body p-0">
+        {% if loans %}
+        <div class="list-group list-group-flush">
+          {% for l in loans[:5] %}
+          <div class="list-group-item border-0 py-2 px-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <span style="font-size:.85rem;" class="fw-500">{{ l.person_name }}</span>
+              <span class="badge" style="background:#fee2e2;color:#991b1b;font-size:.75rem;">
+                PKR {{ "{:,.0f}".format(l.remaining) }}
+              </span>
+            </div>
+            <div class="progress mt-1" style="height:4px;">
+              <div class="progress-bar bg-success" style="width:{{ [(l.paid_amount/l.total_amount*100),0]|max }}%"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4" style="font-size:.85rem;">No active loans</div>
+        {% endif %}
+        <div class="px-3 pb-2 pt-1">
+          <a href="{{ url_for('loans.index') }}" class="btn btn-sm btn-outline-secondary w-100">Manage Loans</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('overviewChart');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels | tojson }},
+    datasets: [
+      {
+        label: 'Income (PKR)',
+        data: {{ chart_income | tojson }},
+        backgroundColor: 'rgba(16,185,129,.7)',
+        borderRadius: 6,
+      },
+      {
+        label: 'Expenses (PKR)',
+        data: {{ chart_expense | tojson }},
+        backgroundColor: 'rgba(239,68,68,.65)',
+        borderRadius: 6,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y: { beginAtZero: true, ticks: { callback: v => 'PKR ' + v.toLocaleString() } }
+    }
+  }
+});
+</script>
+{% endblock %}

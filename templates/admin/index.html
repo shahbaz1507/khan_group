@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
+    <i class="bi bi-shield-check me-2"></i>Admin Panel
+  </h4>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger">
+      <i class="bi bi-box-arrow-right me-1"></i>Logout
+    </a>
+    <a href="{{ url_for('admin.backup') }}" class="btn btn-sm btn-success">
+      <i class="bi bi-cloud-download me-1"></i>Backup Database
+    </a>
+    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+      <i class="bi bi-person-plus me-1"></i>Add User
+    </button>
+  </div>
+</div>
+
+<!-- User Table -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-600">
+    <i class="bi bi-people me-2"></i>System Users
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-sm kg-table mb-0">
+      <thead>
+        <tr>
+          <th>#</th><th>Username</th><th>Role</th><th>Created</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td class="fw-500">
+            <i class="bi bi-person-circle me-1 text-muted"></i>{{ u.username }}
+            {% if u.id == current_user.id %}<span class="badge bg-primary ms-1" style="font-size:.7rem;">You</span>{% endif %}
+          </td>
+          <td>
+            {% if u.role == 'admin' %}
+              <span class="badge bg-danger">Admin</span>
+            {% elif u.role == 'subuser1' %}
+              <span class="badge bg-info text-dark">Sub-user 1</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">Sub-user 2</span>
+            {% endif %}
+          </td>
+          <td class="text-muted" style="font-size:.82rem;">{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <button class="btn btn-xs btn-outline-primary" style="font-size:.75rem;padding:.15rem .5rem;"
+                    data-bs-toggle="modal" data-bs-target="#editModal{{ u.id }}">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-xs btn-outline-secondary" style="font-size:.75rem;padding:.15rem .5rem;"
+                    data-bs-toggle="modal" data-bs-target="#pwdModal{{ u.id }}">
+              <i class="bi bi-key"></i> Password
+            </button>
+            {% if u.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin.delete_user', uid=u.id) }}" class="d-inline"
+                  onsubmit="return confirm('Delete user {{ u.username }}?')">
+              <button type="submit" class="btn btn-xs btn-outline-danger" style="font-size:.75rem;padding:.15rem .5rem;">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Role Info -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white fw-600"><i class="bi bi-info-circle me-2"></i>Role Permissions</div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="p-3 rounded" style="background:#fff3cd;">
+          <strong class="d-block mb-1"><i class="bi bi-shield-fill me-1 text-danger"></i>Admin</strong>
+          <small>Full access — all modules, reports, admin panel, backup, user management, loans</small>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded" style="background:#cff4fc;">
+          <strong class="d-block mb-1"><i class="bi bi-truck me-1 text-info"></i>Sub-user 1</strong>
+          <small>Access to Transport and School modules only</small>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded" style="background:#d1e7dd;">
+          <strong class="d-block mb-1"><i class="bi bi-house me-1 text-success"></i>Sub-user 2</strong>
+          <small>Access to Family module only</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-600">Add New User</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.add_user') }}">
+        <div class="modal-body">
+          <div class="mb-2"><input type="text" name="username" class="form-control form-control-sm" placeholder="Username" required></div>
+          <div class="mb-2"><input type="password" name="password" class="form-control form-control-sm" placeholder="Password (min 6 chars)" minlength="6" required></div>
+          <div class="mb-2">
+            <select name="role" class="form-select form-select-sm" required>
+              <option value="subuser1">Sub-user 1 (Transport + School)</option>
+              <option value="subuser2">Sub-user 2 (Family)</option>
+              <option value="admin">Admin (Full Access)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary btn-sm w-100">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Password Change Modals -->
+{% for u in users %}
+<div class="modal fade" id="pwdModal{{ u.id }}" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-600">Change Password — {{ u.username }}</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.change_password', uid=u.id) }}">
+        <div class="modal-body">
+          <input type="password" name="new_password" class="form-control form-control-sm" placeholder="New password (min 6 chars)" minlength="6" required>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-warning btn-sm w-100">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editModal{{ u.id }}" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-600">Edit Username — {{ u.username }}</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.edit_user', uid=u.id) }}">
+        <div class="modal-body">
+          <input type="text" name="username" class="form-control form-control-sm" value="{{ u.username }}" required>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary btn-sm w-100">Save Username</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

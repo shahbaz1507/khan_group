@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Fee History - {{ student.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+  <a href="{{ url_for('school.van_detail', vid=student.van_id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
+    {{ student.name }} <small class="text-muted fw-400" style="font-size:.7em;">Fee History</small>
+  </h4>
+</div>
+
+<!-- Student Info -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-3">
+        <small class="text-muted">Van</small>
+        <div class="fw-500">{{ student.van.name }}</div>
+      </div>
+      <div class="col-md-3">
+        <small class="text-muted">Class</small>
+        <div class="fw-500">{{ student.class_name or '-' }}</div>
+      </div>
+      <div class="col-md-3">
+        <small class="text-muted">Monthly Fee</small>
+        <div class="fw-500">PKR {{ "{:,.0f}".format(student.monthly_fee) }}</div>
+      </div>
+      <div class="col-md-3">
+        <small class="text-muted">Status</small>
+        <div class="fw-500">
+          {% if student.is_active %}
+            <span class="badge bg-success">Active</span>
+          {% else %}
+            <span class="badge bg-secondary">Inactive</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% if student.address %}
+    <div class="mt-2">
+      <small class="text-muted">Address:</small> {{ student.address }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Fee History Table -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-600"><i class="bi bi-clock-history me-2"></i>Monthly Fee History</h6>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-sm kg-table mb-0">
+      <thead><tr><th>Month</th><th>Amount</th><th>Status</th><th>Paid Date</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for f in fees %}
+        <tr>
+          <td class="fw-500">{{ f.month }}</td>
+          <td>PKR {{ "{:,.0f}".format(f.amount) }}</td>
+          <td>
+            {% if f.status == 'paid' %}
+              <span class="badge badge-income">Paid</span>
+            {% else %}
+              <span class="badge badge-expense">Unpaid</span>
+            {% endif %}
+          </td>
+          <td>{{ f.paid_date.strftime('%d %b %Y') if f.paid_date else '-' }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('school.toggle_fee', fid=f.id) }}">
+              {% if f.status == 'paid' %}
+                <button type="submit" class="btn btn-xs btn-outline-warning">Mark Unpaid</button>
+              {% else %}
+                <button type="submit" class="btn btn-xs btn-outline-success">Mark Paid</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No fee records yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

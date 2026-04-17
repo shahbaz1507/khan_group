@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ title }}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Outfit',Arial,sans-serif; font-size:12px; color:#1a1a2e; background:#fff; }
+    
+    .page { max-width:900px; margin:0 auto; padding:30px; }
+    
+    /* Header */
+    .report-header {
+      border-bottom:3px solid #1a3a5c;
+      padding-bottom:16px; margin-bottom:20px;
+      display:flex; justify-content:space-between; align-items:flex-end;
+    }
+    .brand { font-size:22px; font-weight:700; color:#1a3a5c; }
+    .brand small { display:block; font-size:11px; color:#64748b; font-weight:400; }
+    .report-meta { text-align:right; color:#64748b; font-size:11px; }
+    .report-title { font-size:16px; font-weight:700; color:#1a3a5c; }
+    
+    /* Summary boxes */
+    .summary-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+    .summary-box { border:1px solid #e2e8f0; border-radius:8px; padding:12px; text-align:center; }
+    .summary-box .label { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; }
+    .summary-box .value { font-size:20px; font-weight:700; margin-top:4px; }
+    .income-box  { border-color:#10b981; background:#f0fdf4; }
+    .income-box  .value { color:#065f46; }
+    .expense-box { border-color:#ef4444; background:#fef2f2; }
+    .expense-box .value { color:#991b1b; }
+    .net-box     { border-color:#3b82f6; background:#eff6ff; }
+    .net-box     .value { color:#1e40af; }
+    
+    /* Section headers */
+    .section { margin-bottom:16px; }
+    .section-title {
+      font-size:12px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.06em; color:#fff;
+      background:#1a3a5c; padding:6px 10px; border-radius:4px;
+      margin-bottom:8px;
+    }
+    .section-title span { float:right; font-weight:400; }
+    
+    /* Tables */
+    table { width:100%; border-collapse:collapse; font-size:11.5px; }
+    th { background:#f1f5f9; color:#475569; font-weight:600; padding:7px 10px; text-align:left; border-bottom:2px solid #e2e8f0; }
+    td { padding:6px 10px; border-bottom:1px solid #f1f5f9; }
+    tr:last-child td { border-bottom:none; }
+    .text-right { text-align:right; }
+    .text-green  { color:#065f46; font-weight:600; }
+    .text-red    { color:#991b1b; font-weight:600; }
+    .text-blue   { color:#1e40af; font-weight:600; }
+    .badge { display:inline-block; padding:2px 7px; border-radius:9px; font-size:10px; font-weight:600; }
+    .badge-g { background:#d1fae5; color:#065f46; }
+    .badge-r { background:#fee2e2; color:#991b1b; }
+    
+    /* Footer */
+    .report-footer { margin-top:24px; border-top:1px solid #e2e8f0; padding-top:12px; color:#94a3b8; font-size:10.5px; display:flex; justify-content:space-between; }
+    
+    /* Print button */
+    .print-btn {
+      position:fixed; top:16px; right:16px;
+      background:#1a3a5c; color:#fff; border:none;
+      padding:8px 18px; border-radius:6px; cursor:pointer;
+      font-size:13px; font-family:inherit; font-weight:600;
+      box-shadow:0 2px 8px rgba(0,0,0,.2);
+    }
+    .print-btn:hover { background:#0f2438; }
+    
+    @media print {
+      .print-btn { display:none; }
+      body { font-size:11px; }
+      .page { padding:10px; }
+    }
+  </style>
+</head>
+<body>
+<button class="print-btn" onclick="window.print()">⬇ Print / Save PDF</button>
+
+<div class="page">
+  <!-- Header -->
+  <div class="report-header">
+    <div>
+      <div class="brand">Khan Group<small>Financial Management System</small></div>
+    </div>
+    <div class="report-meta">
+      <div class="report-title">{{ title }}</div>
+      <div>Generated: {{ generated_at }}</div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-grid">
+    <div class="summary-box income-box">
+      <div class="label">Total Income</div>
+      <div class="value">PKR {{ "{:,.0f}".format(total_income) }}</div>
+    </div>
+    <div class="summary-box expense-box">
+      <div class="label">Total Expenses</div>
+      <div class="value">PKR {{ "{:,.0f}".format(total_expense) }}</div>
+    </div>
+    <div class="summary-box net-box">
+      <div class="label">Net Balance</div>
+      <div class="value">PKR {{ "{:,.0f}".format(net) }}</div>
+    </div>
+  </div>
+
+  <!-- ── Transport Income ─────────────────────────────────────────────── -->
+  {% if t_incomes %}
+  <div class="section">
+    <div class="section-title">Transport — Income <span>PKR {{ "{:,.0f}".format(t_incomes | sum(attribute='amount')) }}</span></div>
+    <table>
+      <thead><tr><th>Vehicle</th><th>Month</th><th>Note</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <tbody>
+        {% for i in t_incomes %}
+        <tr>
+          <td>{{ i.vehicle.name }}</td>
+          <td>{{ i.month }}</td>
+          <td>{{ i.note or '—' }}</td>
+          <td class="text-right text-green">{{ "{:,.0f}".format(i.amount) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- ── Transport Expenses ──────────────────────────────────────────── -->
+  {% if t_expenses %}
+  <div class="section">
+    <div class="section-title">Transport — Expenses <span>PKR {{ "{:,.0f}".format(t_expenses | sum(attribute='amount')) }}</span></div>
+    <table>
+      <thead><tr><th>Vehicle</th><th>Date</th><th>Category</th><th>Description</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <tbody>
+        {% for e in t_expenses %}
+        <tr>
+          <td>{{ e.vehicle.name }}</td>
+          <td>{{ e.date }}</td>
+          <td><span class="badge badge-r">{{ e.category }}</span></td>
+          <td>{{ e.description or '—' }}</td>
+          <td class="text-right text-red">{{ "{:,.0f}".format(e.amount) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- ── School Fees ─────────────────────────────────────────────────── -->
+  {% if s_fees %}
+  <div class="section">
+    <div class="section-title">School — Fees Collected <span>PKR {{ "{:,.0f}".format(s_fees | sum(attribute='amount')) }}</span></div>
+    <table>
+      <thead><tr><th>Student</th><th>Van</th><th>Month</th><th>Status</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <tbody>
+        {% for f in s_fees %}
+        <tr>
+          <td>{{ f.student.name }}</td>
+          <td>{{ f.student.van.name }}</td>
+          <td>{{ f.month }}</td>
+          <td><span class="badge badge-g">Paid</span></td>
+          <td class="text-right text-green">{{ "{:,.0f}".format(f.amount) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- ── School Expenses ────────────────────────────────────────────── -->
+  {% if s_expenses %}
+  <div class="section">
+    <div class="section-title">School — Expenses <span>PKR {{ "{:,.0f}".format(s_expenses | sum(attribute='amount')) }}</span></div>
+    <table>
+      <thead><tr><th>Van</th><th>Date</th><th>Category</th><th>Description</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <tbody>
+        {% for e in s_expenses %}
+        <tr>
+          <td>{{ e.van.name }}</td>
+          <td>{{ e.date }}</td>
+          <td><span class="badge badge-r">{{ e.category }}</span></td>
+          <td>{{ e.description or '—' }}</td>
+          <td class="text-right text-red">{{ "{:,.0f}".format(e.amount) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- ── Family Income ───────────────────────────────────────────────── -->
+  {% if f_incomes %}
+  <div class="section">
+    <div class="section-title">Family — Rental Income <span>PKR {{ "{:,.0f}".format(f_incomes | sum(attribute='amount')) }}</span></div>
+    <table>
+      <thead><tr><th>Source</th><th>Month</th><th>Note</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <tbody>
+        {% for i in f_incomes %}
+        <tr>
+          <td>{{ i.source }}</td>
+          <td>{{ i.month }}</td>
+          <td>{{ i.note or '—' }}</td>
+          <td class="text-right text-green">{{ "{:,.0f}".format(i.amount) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- ── Family Expenses ────────────────────────────────────────────── -->
+  {% if f_expenses %}
+  <div class="section">
+    <div class="section-title">Family — Household Expenses <span>PKR {{ "{:,.0f}".format(f_expenses | sum(attribute='amount')) }}</span></div>
+    <table>
+      <thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <tbody>
+        {% for e in f_expenses %}
+        <tr>
+          <td>{{ e.date }}</td>
+          <td><span class="badge badge-r">{{ e.category }}</span></td>
+          <td>{{ e.description or '—' }}</td>
+          <td class="text-right text-red">{{ "{:,.0f}".format(e.amount) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- ── Loans Summary ──────────────────────────────────────────────── -->
+  {% if loans %}
+  <div class="section">
+    <div class="section-title">Loans & Debts Summary <span>Remaining: PKR {{ "{:,.0f}".format(total_loan_remaining) }}</span></div>
+    <table>
+      <thead><tr><th>Person</th><th>Total (PKR)</th><th>Paid (PKR)</th><th class="text-right">Remaining (PKR)</th></tr></thead>
+      <tbody>
+        {% for l in loans %}
+        <tr>
+          <td>{{ l.person_name }}</td>
+          <td class="text-blue">{{ "{:,.0f}".format(l.total_amount) }}</td>
+          <td class="text-green">{{ "{:,.0f}".format(l.paid_amount) }}</td>
+          <td class="text-right {% if l.remaining <= 0 %}text-green{% else %}text-red{% endif %}">{{ "{:,.0f}".format(l.remaining) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- No data message -->
+  {% if not t_incomes and not t_expenses and not s_fees and not s_expenses and not f_incomes and not f_expenses %}
+  <div style="text-align:center;color:#94a3b8;padding:40px 0;">
+    <div style="font-size:2rem;">📊</div>
+    <p>No financial data found for this period.</p>
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <div class="report-footer">
+    <span>Khan Group Financial Management System</span>
+    <span>Confidential — Internal Use Only</span>
+  </div>
+</div>
+</body>
+</html>

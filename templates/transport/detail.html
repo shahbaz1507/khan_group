@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ v.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+  <a href="{{ url_for('transport.index', month=month) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
+    {{ v.name }} <small class="text-muted fw-400" style="font-size:.7em;">{{ v.plate }}</small>
+  </h4>
+  <input type="month" value="{{ month }}" class="form-control form-control-sm ms-auto" style="width:auto;"
+         onchange="window.location='?month='+this.value">
+</div>
+
+<!-- Summary row -->
+<div class="row g-3 mb-4">
+  <div class="col-4"><div class="card border-0 shadow-sm text-center py-3">
+    <div class="text-muted" style="font-size:.75rem;">INCOME</div>
+    <div class="fw-700 text-success fs-5">PKR {{ "{:,.0f}".format(total_in) }}</div>
+  </div></div>
+  <div class="col-4"><div class="card border-0 shadow-sm text-center py-3">
+    <div class="text-muted" style="font-size:.75rem;">EXPENSE</div>
+    <div class="fw-700 text-danger fs-5">PKR {{ "{:,.0f}".format(total_exp) }}</div>
+  </div></div>
+  <div class="col-4"><div class="card border-0 shadow-sm text-center py-3">
+    <div class="text-muted" style="font-size:.75rem;">PROFIT</div>
+    <div class="fw-700 {% if profit>=0 %}text-success{% else %}text-danger{% endif %} fs-5">PKR {{ "{:,.0f}".format(profit) }}</div>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <!-- Incomes table -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-600"><i class="bi bi-arrow-up-circle text-success me-2"></i>Income Records</div>
+      <div class="card-body p-0">
+        <table class="table table-sm kg-table mb-0">
+          <thead><tr><th>Month</th><th>Amount</th><th>Note</th></tr></thead>
+          <tbody>
+            {% for i in incomes %}
+            <tr><td>{{ i.month }}</td><td class="text-success fw-500">{{ "{:,.0f}".format(i.amount) }}</td><td>{{ i.note or '—' }}</td></tr>
+            {% else %}
+            <tr><td colspan="3" class="text-muted text-center py-3">No income records</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expenses table -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-600"><i class="bi bi-arrow-down-circle text-danger me-2"></i>Expense Records</div>
+      <div class="card-body p-0">
+        <table class="table table-sm kg-table mb-0">
+          <thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Desc</th></tr></thead>
+          <tbody>
+            {% for e in expenses %}
+            <tr>
+              <td>{{ e.date }}</td>
+              <td><span class="badge bg-light text-dark">{{ e.category }}</span></td>
+              <td class="text-danger fw-500">{{ "{:,.0f}".format(e.amount) }}</td>
+              <td>{{ e.description or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted text-center py-3">No expense records</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

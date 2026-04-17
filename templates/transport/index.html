@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Transport{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
+      <i class="bi bi-truck me-2 text-primary"></i>Khan Group of Transport
+    </h4>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <input type="month" id="monthPicker" class="form-control form-control-sm" value="{{ month }}"
+           onchange="window.location='?month='+this.value" style="width:auto;">
+    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addVehicleModal">
+      <i class="bi bi-plus-lg"></i> Add Vehicle
+    </button>
+  </div>
+</div>
+
+<!-- Vehicle Summary Cards -->
+<div class="row g-3 mb-4">
+  {% for s in summary %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-600">
+          <i class="bi bi-truck text-primary me-2"></i>{{ s.vehicle.name }}
+          <small class="text-muted fw-400">({{ s.vehicle.vehicle_type }})</small>
+        </h6>
+        <form method="POST" action="{{ url_for('transport.delete_vehicle', vid=s.vehicle.id) }}"
+              onsubmit="return confirm('Delete this vehicle and all its records?')">
+          <button type="submit" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+      <div class="card-body">
+        {% if s.vehicle.plate %}<small class="text-muted d-block mb-2"><i class="bi bi-card-text me-1"></i>{{ s.vehicle.plate }}</small>{% endif %}
+        <div class="d-flex justify-content-between mb-1">
+          <span style="font-size:.85rem;" class="text-muted">Income</span>
+          <strong class="text-success">PKR {{ "{:,.0f}".format(s.income) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span style="font-size:.85rem;" class="text-muted">Expenses</span>
+          <strong class="text-danger">PKR {{ "{:,.0f}".format(s.expense) }}</strong>
+        </div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between">
+          <span style="font-size:.85rem;" class="fw-600">Profit</span>
+          <strong class="{% if s.profit>=0 %}text-success{% else %}text-danger{% endif %}">PKR {{ "{:,.0f}".format(s.profit) }}</strong>
+        </div>
+        <a href="{{ url_for('transport.vehicle_detail', vid=s.vehicle.id, month=month) }}"
+           class="btn btn-outline-primary btn-sm mt-2 w-100">View Detail</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="alert alert-info">No vehicles yet. Add your first vehicle above.</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Add Income & Expense Forms -->
+{% if vehicles %}
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white"><h6 class="mb-0 fw-600"><i class="bi bi-plus-circle text-success me-2"></i>Add Income</h6></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('transport.add_income') }}">
+          <div class="mb-2">
+            <select name="vehicle_id" class="form-select form-select-sm" required>
+              <option value="">Select Vehicle</option>
+              {% for v in vehicles %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col"><input type="number" name="amount" class="form-control form-control-sm" placeholder="Amount (PKR)" min="0" step="0.01" required></div>
+            <div class="col"><input type="month" name="month" class="form-control form-control-sm" value="{{ month }}"></div>
+          </div>
+          <input type="text" name="note" class="form-control form-control-sm mb-2" placeholder="Note (optional)">
+          <button type="submit" class="btn btn-success btn-sm w-100">Add Income</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white"><h6 class="mb-0 fw-600"><i class="bi bi-dash-circle text-danger me-2"></i>Add Expense</h6></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('transport.add_expense') }}">
+          <div class="row g-2 mb-2">
+            <div class="col">
+              <select name="vehicle_id" class="form-select form-select-sm" required>
+                <option value="">Select Vehicle</option>
+                {% for v in vehicles %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col">
+              <select name="category" class="form-select form-select-sm" required>
+                <option value="">Category</option>
+                {% for c in cats %}<option value="{{ c }}">{{ c | capitalize }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col"><input type="number" name="amount" class="form-control form-control-sm" placeholder="Amount (PKR)" min="0" step="0.01" required></div>
+            <div class="col"><input type="date" name="date" class="form-control form-control-sm" value="{{ now.strftime('%Y-%m-%d') if now else '' }}"></div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col"><input type="month" name="month" class="form-control form-control-sm" value="{{ month }}"></div>
+            <div class="col"><input type="text" name="description" class="form-control form-control-sm" placeholder="Description"></div>
+          </div>
+          <button type="submit" class="btn btn-danger btn-sm w-100">Add Expense</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Add Vehicle Modal -->
+<div class="modal fade" id="addVehicleModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-600">Add Vehicle</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('transport.add_vehicle') }}">
+        <div class="modal-body">
+          <div class="mb-2"><input type="text" name="name" class="form-control form-control-sm" placeholder="Vehicle Name (e.g. Hiace #1)" required></div>
+          <div class="mb-2"><input type="text" name="plate" class="form-control form-control-sm" placeholder="Plate Number"></div>
+          <div class="mb-2">
+            <select name="vehicle_type" class="form-select form-select-sm">
+              <option>Hiace</option><option>Coaster</option><option>Bus</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary btn-sm w-100">Add Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

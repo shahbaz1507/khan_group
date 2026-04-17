@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
+    <i class="bi bi-file-earmark-bar-graph me-2"></i>Reports & PDF Export
+  </h4>
+  <small class="text-muted">Generate downloadable financial reports for any date range</small>
+</div>
+
+<div class="row g-3">
+  <!-- Daily Report -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body text-center p-4">
+        <div class="mb-3" style="font-size:2.5rem; color:#3b82f6;"><i class="bi bi-calendar-day"></i></div>
+        <h5 class="fw-700">Daily Report</h5>
+        <p class="text-muted" style="font-size:.88rem;">Summary for today: {{ today.strftime('%d %B %Y') }}</p>
+        <a href="{{ url_for('reports.generate_pdf', type='daily') }}" target="_blank"
+           class="btn btn-primary w-100">
+          <i class="bi bi-file-earmark-pdf me-2"></i>View / Download PDF
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly Report -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body text-center p-4">
+        <div class="mb-3" style="font-size:2.5rem; color:#8b5cf6;"><i class="bi bi-calendar-week"></i></div>
+        <h5 class="fw-700">Weekly Report</h5>
+        <p class="text-muted" style="font-size:.88rem;">From Monday of this week to today</p>
+        <a href="{{ url_for('reports.generate_pdf', type='weekly') }}" target="_blank"
+           class="btn btn-purple w-100" style="background:#8b5cf6;color:#fff;border:none;">
+          <i class="bi bi-file-earmark-pdf me-2"></i>View / Download PDF
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Range -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-4">
+        <div class="text-center mb-3" style="font-size:2.5rem; color:#10b981;"><i class="bi bi-calendar-range"></i></div>
+        <h5 class="fw-700 text-center">Custom Range</h5>
+        <div class="mb-2">
+          <label class="form-label form-label-sm">Start Date</label>
+          <input type="date" id="startDate" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label form-label-sm">End Date</label>
+          <input type="date" id="endDate" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
+        </div>
+        <button onclick="openCustomReport()" class="btn btn-success w-100">
+          <i class="bi bi-file-earmark-pdf me-2"></i>Generate PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-header bg-white fw-600"><i class="bi bi-info-circle me-2 text-info"></i>About Reports</div>
+  <div class="card-body">
+    <p class="mb-1" style="font-size:.9rem;">Reports open in a new tab formatted for printing. Use <strong>Ctrl+P</strong> (or Cmd+P on Mac) and select <strong>"Save as PDF"</strong> from your browser's print dialog to download.</p>
+    <p class="mb-0 text-muted" style="font-size:.85rem;">Each report includes: all income sources, all expenses by category, net balance, and loan summary.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openCustomReport() {
+  const start = document.getElementById('startDate').value;
+  const end   = document.getElementById('endDate').value;
+  if (!start || !end) { alert('Please select both dates.'); return; }
+  if (start > end) { alert('Start date must be before end date.'); return; }
+  window.open(`{{ url_for('reports.generate_pdf') }}?type=custom&start=${start}&end=${end}`, '_blank');
+}
+</script>
+{% endblock %}

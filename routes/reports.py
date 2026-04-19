@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import func
 from models import (TransportIncome, TransportExpense, Vehicle,
                     MonthlyFee, SchoolExpense, SchoolVan, Student,
-                    RentalIncome, FamilyExpense, Loan)
+                    RentalIncome, DailyExpense, MonthlyBill, Loan)
 from extensions import db
 from datetime import datetime, date, timedelta
 from io import BytesIO
@@ -20,8 +20,8 @@ def get_owner_filter():
     return current_user.id
 
 
-def _gather_data(start_date, end_date):
-    """Collect all financial data between two dates."""
+def _gather_data(start_date, end_date, module='all'):
+    """Collect financial data between two dates, optionally filtered by module."""
     def month_range(d1, d2):
         """All YYYY-MM strings in [d1, d2]."""
         months = set()
@@ -38,34 +38,37 @@ def _gather_data(start_date, end_date):
     owner_filter = get_owner_filter()
     months = list(month_range(start_date, end_date))
     
-    # Helper for filtering
     def filter_owner(q, owner_col):
         if owner_filter:
             return q.filter(owner_col == owner_filter)
         return q
     
-    # Transport
-    t_incomes  = filter_owner(TransportIncome.query.filter(TransportIncome.month.in_(months)), TransportIncome.owner_id).all()
-    t_expenses = filter_owner(TransportExpense.query.filter(
-        TransportExpense.month.in_(months),
-        TransportExpense.date >= start_date,
-        TransportExpense.date <= end_date), TransportExpense.owner_id).all()
+    t_incomes = t_expenses = s_fees = s_expenses = f_incomes = f_daily = f_bills = []
+    loans = []
     
-    # School
-    s_fees     = filter_owner(MonthlyFee.query.filter(MonthlyFee.month.in_(months), MonthlyFee.status=='paid'), MonthlyFee.owner_id).all()
-    s_expenses = filter_owner(SchoolExpense.query.filter(
-        SchoolExpense.month.in_(months),
-        SchoolExpense.date >= start_date,
-        SchoolExpense.date <= end_date), SchoolExpense.owner_id).all()
+    if module in ('all', 'transport'):
+        t_incomes  = filter_owner(TransportIncome.query.filter(TransportIncome.month.in_(months)), TransportIncome.owner_id).all()
+        t_expenses = filter_owner(TransportExpense.query.filter(
+            TransportExpense.month.in_(months),
+            TransportExpense.date >= start_date,
+            TransportExpense.date <= end_date), TransportExpense.owner_id).all()
     
-    # Family
-    f_incomes  = filter_owner(RentalIncome.query.filter(RentalIncome.month.in_(months)), RentalIncome.owner_id).all()
-    f_expenses = filter_owner(FamilyExpense.query.filter(
-        FamilyExpense.month.in_(months),
-        FamilyExpense.date >= start_date,
-        FamilyExpense.date <= end_date), FamilyExpense.owner_id).all()
+    if module in ('all', 'school'):
+        s_fees     = filter_owner(MonthlyFee.query.filter(MonthlyFee.month.in_(months), MonthlyFee.status == 'paid'), MonthlyFee.owner_id).all()
+        s_expenses = filter_owner(SchoolExpense.query.filter(
+            SchoolExpense.month.in_(months),
+            SchoolExpense.date >= start_date,
+            SchoolExpense.date <= end_date), SchoolExpense.owner_id).all()
     
-    # Loans
+    if module in ('all', 'family'):
+        f_incomes  = filter_owner(RentalIncome.query.filter(RentalIncome.month.in_(months)), RentalIncome.owner_id).all()
+        f_daily = filter_owner(DailyExpense.query.filter(
+            DailyExpense.month.in_(months),
+            DailyExpense.is_deleted == False), DailyExpense.owner_id).all()
+        f_bills = filter_owner(MonthlyBill.query.filter(
+            MonthlyBill.month.in_(months),
+            MonthlyBill.is_deleted == False), MonthlyBill.owner_id).all()
+    
     loans_query = Loan.query
     if owner_filter:
         loans_query = loans_query.filter_by(owner_id=owner_filter)
@@ -76,17 +79,26 @@ def _gather_data(start_date, end_date):
                      sum(i.amount for i in f_incomes))
     total_expense = (sum(e.amount for e in t_expenses) +
                      sum(e.amount for e in s_expenses) +
-                     sum(e.amount for e in f_expenses))
+                     sum(e.total_amount for e in f_daily) +
+                     sum(b.amount for b in f_bills))
+    
+    t_income = sum(i.amount for i in t_incomes)
+    t_expense = sum(e.amount for e in t_expenses)
+    s_income = sum(f.amount for f in s_fees)
+    s_expense = sum(e.amount for e in s_expenses)
+    f_income = sum(i.amount for i in f_incomes)
+    f_expense = sum(e.total_amount for e in f_daily) + sum(b.amount for b in f_bills)
     
     return dict(
-        t_incomes=t_incomes,   t_expenses=t_expenses,
-        s_fees=s_fees,         s_expenses=s_expenses,
-        f_incomes=f_incomes,   f_expenses=f_expenses,
+        t_incomes=t_incomes,   t_expenses=t_expenses, t_income=t_income, t_expense=t_expense, t_profit=t_income-t_expense,
+        s_fees=s_fees,         s_expenses=s_expenses, s_income=s_income, s_expense=s_expense, s_profit=s_income-s_expense,
+        f_incomes=f_incomes,   f_daily=f_daily, f_bills=f_bills, f_income=f_income, f_expense=f_expense, f_profit=f_income-f_expense,
         loans=loans,
         total_income=total_income,
         total_expense=total_expense,
         net=total_income-total_expense,
         total_loan_remaining=sum(l.remaining for l in loans),
+        module=module,
     )
 
 
@@ -101,7 +113,9 @@ def index():
 @login_required
 def generate_pdf():
     """Generate an HTML-based PDF-ready report."""
-    report_type = request.args.get('type', 'daily')  # daily | weekly | custom
+    report_type = request.args.get('type', 'daily')
+    module = request.args.get('module', 'all')
+    download = request.args.get('download', 'false').lower() == 'true'
     today = date.today()
     
     if report_type == 'daily':
@@ -118,12 +132,20 @@ def generate_pdf():
         end   = date.fromisoformat(end_str)
         title = f"Report — {start.strftime('%d %b %Y')} to {end.strftime('%d %b %Y')}"
     
-    data = _gather_data(start, end)
+    if module != 'all':
+        module_names = {'transport': 'Khan Transport', 'school': 'Khan School', 'family': 'Khan Family'}
+        title = f"{module_names.get(module, module).title()} — {title}"
+    
+    data = _gather_data(start, end, module)
     generated_at = datetime.utcnow().strftime('%d %B %Y, %H:%M UTC')
     
     html = render_template('reports/pdf_report.html',
         title=title, start=start, end=end, generated_at=generated_at,
         **data)
     
-    return Response(html, mimetype='text/html',
-                    headers={'Content-Disposition': 'inline'})
+    headers = {'Content-Disposition': 'inline'}
+    if download:
+        filename = f"report_{module}_{start}_{end}.html".replace(' ', '_')
+        headers['Content-Disposition'] = f'attachment; filename={filename}'
+    
+    return Response(html, mimetype='text/html', headers=headers)

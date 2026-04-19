@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Edit Expense{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('school.van_detail', vid=van.id, month=expense.month) }}" class="btn btn-sm btn-outline-secondary mb-2">
+    <i class="bi bi-arrow-left"></i> Back to {{ van.name }}
+  </a>
+  <h4 class="mb-0 fw-700">Edit Expense</h4>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-2">
+            <label class="form-label">Category</label>
+            <select name="category" class="form-select" required>
+              {% for c in cats %}
+              <option value="{{ c }}" {% if expense.category == c %}selected{% endif %}>{{ c|title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Amount (PKR)</label>
+            <input type="number" name="amount" class="form-control" value="{{ expense.amount }}" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Date</label>
+            <input type="date" name="date" class="form-control" value="{{ expense.date.isoformat() }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <input type="text" name="description" class="form-control" value="{{ expense.description or '' }}">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Update Expense</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

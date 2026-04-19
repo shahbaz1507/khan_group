@@ -144,24 +144,63 @@ class RentalIncome(db.Model):
     id          = db.Column(db.Integer, primary_key=True)
     user_id     = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     owner_id    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    source      = db.Column(db.String(150), nullable=False)  # e.g. "Upper portion"
+    source      = db.Column(db.String(150), nullable=False)
     amount      = db.Column(db.Float, nullable=False)
     month       = db.Column(db.String(7), nullable=False)
     note        = db.Column(db.String(255))
     created_at  = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class DailyExpense(db.Model):
+    """Daily household expense with itemized entries."""
+    __tablename__ = 'daily_expenses'
+    id          = db.Column(db.Integer, primary_key=True)
+    user_id     = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    owner_id    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    date        = db.Column(db.Date, default=date.today)
+    total_amount = db.Column(db.Float, nullable=False)
+    month       = db.Column(db.String(7), nullable=False)
+    is_deleted  = db.Column(db.Boolean, default=False)
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    items       = db.relationship('DailyExpenseItem', backref='expense', cascade='all,delete', lazy=True)
+
+
+class DailyExpenseItem(db.Model):
+    """Individual item within a daily expense."""
+    __tablename__ = 'daily_expense_items'
+    id          = db.Column(db.Integer, primary_key=True)
+    expense_id  = db.Column(db.Integer, db.ForeignKey('daily_expenses.id'), nullable=False)
+    name        = db.Column(db.String(100), nullable=False)
+    amount      = db.Column(db.Float, nullable=False)
+
+
+class MonthlyBill(db.Model):
+    """Monthly bills (gas, electricity, water, internet, maid, grocery)."""
+    __tablename__ = 'monthly_bills'
+    id          = db.Column(db.Integer, primary_key=True)
+    user_id     = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    owner_id    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    bill_type   = db.Column(db.String(50), nullable=False)  # gas|electricity|water|internet|maid|grocery
+    amount      = db.Column(db.Float, nullable=False)
+    month       = db.Column(db.String(7), nullable=False)
+    date        = db.Column(db.Date, default=date.today)
+    is_deleted  = db.Column(db.Boolean, default=False)
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class FamilyExpense(db.Model):
-    """Daily household expense entries."""
+    """Legacy daily household expense entries."""
     __tablename__ = 'family_expenses'
     id          = db.Column(db.Integer, primary_key=True)
     user_id     = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     owner_id    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    category    = db.Column(db.String(50), nullable=False)  # food|bills|misc
+    category    = db.Column(db.String(50), nullable=False)
     amount      = db.Column(db.Float, nullable=False)
     description = db.Column(db.String(255))
     date        = db.Column(db.Date, default=date.today)
     month       = db.Column(db.String(7), nullable=False)
+    is_deleted  = db.Column(db.Boolean, default=False)
     created_at  = db.Column(db.DateTime, default=datetime.utcnow)
 
 

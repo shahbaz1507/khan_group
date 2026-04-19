@@ -259,3 +259,83 @@ def add_expense():
     db.session.commit()
     flash('Expense added.', 'success')
     return redirect(url_for('school.van_detail', vid=int(van_id), month=month))
+
+
+@school_bp.route('/student/<int:sid>/edit', methods=['GET', 'POST'])
+@login_required
+@school_access
+def edit_student(sid):
+    student = Student.query.get_or_404(sid)
+    if current_user.role != 'admin' and student.owner_id != current_user.id:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('school.index'))
+    
+    if request.method == 'POST':
+        student.name = request.form.get('name', '').strip()
+        student.class_name = request.form.get('class_name', '').strip()
+        student.address = request.form.get('address', '').strip()
+        fee = request.form.get('monthly_fee', type=float)
+        if fee:
+            student.monthly_fee = fee
+        db.session.commit()
+        flash('Student updated.', 'success')
+        return redirect(url_for('school.van_detail', vid=student.van_id))
+    
+    return render_template('school/edit_student.html', student=student)
+
+
+@school_bp.route('/student/<int:sid>/delete', methods=['POST'])
+@login_required
+@school_access
+def delete_student(sid):
+    student = Student.query.get_or_404(sid)
+    if current_user.role != 'admin' and student.owner_id != current_user.id:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('school.index'))
+    
+    van_id = student.van_id
+    db.session.delete(student)
+    db.session.commit()
+    flash('Student deleted.', 'success')
+    return redirect(url_for('school.van_detail', vid=van_id))
+
+
+@school_bp.route('/expense/<int:eid>/edit', methods=['GET', 'POST'])
+@login_required
+@school_access
+def edit_expense(eid):
+    expense = SchoolExpense.query.get_or_404(eid)
+    if current_user.role != 'admin' and expense.owner_id != current_user.id:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('school.index'))
+    
+    van = SchoolVan.query.get_or_404(expense.van_id)
+    
+    if request.method == 'POST':
+        expense.amount = request.form.get('amount', type=float) or expense.amount
+        expense.description = request.form.get('description', '').strip()
+        expense.date = date.fromisoformat(request.form.get('date'))
+        expense.month = expense.date.strftime('%Y-%m')
+        expense.category = request.form.get('category', expense.category)
+        db.session.commit()
+        flash('Expense updated.', 'success')
+        return redirect(url_for('school.van_detail', vid=expense.van_id, month=expense.month))
+    
+    return render_template('school/edit_expense.html', expense=expense, van=van, cats=EXPENSE_CATS)
+
+
+@school_bp.route('/expense/<int:eid>/delete', methods=['POST'])
+@login_required
+@school_access
+def delete_expense(eid):
+    expense = SchoolExpense.query.get_or_404(eid)
+    if current_user.role != 'admin' and expense.owner_id != current_user.id:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('school.index'))
+    
+    van_id = expense.van_id
+    month = expense.month
+    db.session.delete(expense)
+    db.session.commit()
+    flash('Expense deleted.', 'success')
+    return redirect(url_for('school.van_detail', vid=van_id, month=month))

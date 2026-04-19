@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Edit Bill{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+  <a href="{{ url_for('family.index') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="mb-0 fw-700">Edit Bill</h4>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('family.edit_monthly_bill', bid=bill.id) }}">
+      <div class="mb-3">
+        <label class="form-label">Bill Type</label>
+        <select name="bill_type" class="form-select" required>
+          <option value="gas" {% if bill.bill_type=='gas' %}selected{% endif %}>Gas</option>
+          <option value="electricity" {% if bill.bill_type=='electricity' %}selected{% endif %}>Electricity</option>
+          <option value="water" {% if bill.bill_type=='water' %}selected{% endif %}>Water</option>
+          <option value="internet" {% if bill.bill_type=='internet' %}selected{% endif %}>Internet</option>
+          <option value="maid" {% if bill.bill_type=='maid' %}selected{% endif %}>Maid</option>
+          <option value="grocery" {% if bill.bill_type=='grocery' %}selected{% endif %}>Grocery</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Amount</label>
+        <input type="number" name="amount" class="form-control" value="{{ bill.amount }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Date</label>
+        <input type="date" name="date" class="form-control" value="{{ bill.date }}" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

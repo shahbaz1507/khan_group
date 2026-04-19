@@ -6,138 +6,183 @@
   <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
     <i class="bi bi-house-heart me-2 text-warning"></i>Khan Family
   </h4>
-  <input type="month" value="{{ month }}" class="form-control form-control-sm" style="width:auto;"
-         onchange="window.location='?month='+this.value">
+  <div class="d-flex align-items-center gap-2">
+    <input type="month" value="{{ month }}" class="form-control form-control-sm" style="width:auto;"
+           onchange="window.location='?month='+this.value">
+  </div>
 </div>
 
 <!-- Summary -->
 <div class="row g-3 mb-4">
   <div class="col-4"><div class="card border-0 shadow-sm text-center py-3">
-    <div class="text-muted" style="font-size:.75rem;">RENTAL INCOME</div>
-    <div class="fw-700 text-success fs-5">PKR {{ "{:,.0f}".format(total_income) }}</div>
+    <div class="text-muted" style="font-size:.75rem;">TOTAL AMOUNT RECEIVED</div>
+    <div class="fw-700 text-success fs-5">PKR {{ "{:,.0f}".format(total_received) }}</div>
   </div></div>
   <div class="col-4"><div class="card border-0 shadow-sm text-center py-3">
-    <div class="text-muted" style="font-size:.75rem;">EXPENSES</div>
+    <div class="text-muted" style="font-size:.75rem;">DAILY EXPENSES</div>
+    <div class="fw-700 text-danger fs-5">PKR {{ "{:,.0f}".format(total_expense_items) }}</div>
+  </div></div>
+  <div class="col-4"><div class="card border-0 shadow-sm text-center py-3">
+    <div class="text-muted" style="font-size:.75rem;">MONTHLY BILLS</div>
+    <div class="fw-700 text-warning fs-5">PKR {{ "{:,.0f}".format(total_bills) }}</div>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6"><div class="card border-0 shadow-sm text-center py-3">
+    <div class="text-muted" style="font-size:.75rem;">TOTAL EXPENSE</div>
     <div class="fw-700 text-danger fs-5">PKR {{ "{:,.0f}".format(total_expense) }}</div>
   </div></div>
-  <div class="col-4"><div class="card border-0 shadow-sm text-center py-3">
-    <div class="text-muted" style="font-size:.75rem;">NET</div>
-    <div class="fw-700 {% if net>=0 %}text-success{% else %}text-danger{% endif %} fs-5">PKR {{ "{:,.0f}".format(net) }}</div>
+  <div class="col-6"><div class="card border-0 shadow-sm text-center py-3">
+    <div class="text-muted" style="font-size:.75rem;">BALANCE</div>
+    <div class="fw-700 {% if net >= 0 %}text-success{% else %}text-danger{% endif %} fs-5">PKR {{ "{:,.0f}".format(net) }}</div>
   </div></div>
 </div>
 
-<!-- Expense by category -->
-{% if by_cat %}
-<div class="row g-2 mb-3">
-  {% for cat, amt in by_cat.items() %}
-  <div class="col-auto">
-    <span class="badge bg-light text-dark border" style="font-size:.82rem;padding:.4rem .7rem;">
-      {{ cat | capitalize }}: <strong>PKR {{ "{:,.0f}".format(amt) }}</strong>
-    </span>
-  </div>
-  {% endfor %}
-</div>
-{% endif %}
-
-<!-- Forms Row -->
+<!-- Add Forms -->
 <div class="row g-3 mb-4">
+  <!-- Daily Expense Form -->
   <div class="col-md-6">
     <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white"><h6 class="mb-0 fw-600"><i class="bi bi-house-add text-success me-2"></i>Add Rental Income</h6></div>
+      <div class="card-header bg-white fw-600">
+        <i class="bi bi-cart-plus me-2"></i>Daily Expense
+      </div>
       <div class="card-body">
-        <form method="POST" action="{{ url_for('family.add_income') }}">
-          <div class="mb-2"><input type="text" name="source" class="form-control form-control-sm" placeholder="Source (e.g. Upper Portion)" required></div>
-          <div class="row g-2 mb-2">
-            <div class="col"><input type="number" name="amount" class="form-control form-control-sm" placeholder="Amount (PKR)" min="0" step="0.01" required></div>
-            <div class="col"><input type="month" name="month" class="form-control form-control-sm" value="{{ month }}"></div>
+        <form method="POST" action="{{ url_for('family.add_daily_expense') }}">
+          <div class="mb-2">
+            <label class="form-label" style="font-size:.85rem;">Date</label>
+            <input type="date" name="date" class="form-control form-control-sm" value="{{ month }}-19" required>
           </div>
-          <input type="text" name="note" class="form-control form-control-sm mb-2" placeholder="Note (optional)">
-          <button type="submit" class="btn btn-success btn-sm w-100">Add Income</button>
+          <div class="mb-2">
+            <label class="form-label" style="font-size:.85rem;">Total Amount</label>
+            <input type="number" name="total_amount" class="form-control form-control-sm" required>
+          </div>
+          <div id="itemList">
+            <label class="form-label" style="font-size:.85rem;">Items</label>
+            <div class="row g-2 mb-2 item-row">
+              <div class="col-7">
+                <input type="text" name="item_name[]" class="form-control form-control-sm" placeholder="Item name" required>
+              </div>
+              <div class="col-4">
+                <input type="number" name="item_amount[]" class="form-control form-control-sm" placeholder="Amount" required>
+              </div>
+              <div class="col-1">
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.parentElement.parentElement.remove()">×</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary mb-3" onclick="addItem()">
+            <i class="bi bi-plus"></i> Add Item
+          </button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">Save Daily Expense</button>
         </form>
       </div>
     </div>
   </div>
+
+  <!-- Monthly Bill Form -->
   <div class="col-md-6">
     <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white"><h6 class="mb-0 fw-600"><i class="bi bi-cart-dash text-danger me-2"></i>Add Expense</h6></div>
+      <div class="card-header bg-white fw-600">
+        <i class="bi bi-receipt me-2"></i>Monthly Bill
+      </div>
       <div class="card-body">
-        <form method="POST" action="{{ url_for('family.add_expense') }}">
-          <div class="row g-2 mb-2">
-            <div class="col">
-              <select name="category" class="form-select form-select-sm" required>
-                <option value="">Category</option>
-                {% for c in cats %}<option value="{{ c }}">{{ c | capitalize }}</option>{% endfor %}
-              </select>
-            </div>
-            <div class="col"><input type="number" name="amount" class="form-control form-control-sm" placeholder="Amount (PKR)" min="0" step="0.01" required></div>
+        <form method="POST" action="{{ url_for('family.add_monthly_bill') }}">
+          <div class="mb-2">
+            <label class="form-label" style="font-size:.85rem;">Bill Type</label>
+            <select name="bill_type" class="form-select form-select-sm" required>
+              <option value="">Select bill</option>
+              <option value="gas">Gas</option>
+              <option value="electricity">Electricity</option>
+              <option value="water">Water</option>
+              <option value="internet">Internet</option>
+              <option value="maid">Maid</option>
+              <option value="grocery">Grocery</option>
+            </select>
           </div>
-          <div class="row g-2 mb-2">
-            <div class="col"><input type="date" name="date" class="form-control form-control-sm"></div>
-            <div class="col"><input type="month" name="month" class="form-control form-control-sm" value="{{ month }}"></div>
+          <div class="mb-2">
+            <label class="form-label" style="font-size:.85rem;">Amount</label>
+            <input type="number" name="amount" class="form-control form-control-sm" required>
           </div>
-          <input type="text" name="description" class="form-control form-control-sm mb-2" placeholder="Description">
-          <button type="submit" class="btn btn-danger btn-sm w-100">Add Expense</button>
+          <div class="mb-2">
+            <label class="form-label" style="font-size:.85rem;">Date</label>
+            <input type="date" name="date" class="form-control form-control-sm" value="{{ month }}-01">
+          </div>
+          <input type="hidden" name="month" value="{{ month }}">
+          <button type="submit" class="btn btn-sm btn-warning w-100">Save Bill</button>
         </form>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Data Tables -->
-<div class="row g-3">
-  <div class="col-md-5">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white fw-600"><i class="bi bi-arrow-up-circle text-success me-2"></i>Rental Income</div>
-      <div class="card-body p-0">
-        <table class="table table-sm kg-table mb-0">
-          <thead><tr><th>Source</th><th>Amount</th><th>Action</th></tr></thead>
-          <tbody>
-            {% for i in incomes %}
-            <tr>
-              <td>{{ i.source }}<br><small class="text-muted">{{ i.note or '' }}</small></td>
-              <td class="text-success fw-500">{{ "{:,.0f}".format(i.amount) }}</td>
-              <td>
-                <form method="POST" action="{{ url_for('family.delete_income', iid=i.id) }}"
-                      onsubmit="return confirm('Delete this record?')">
-                  <button class="btn btn-link text-danger p-0" style="font-size:.8rem;"><i class="bi bi-trash"></i></button>
-                </form>
-              </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="3" class="text-center text-muted py-3">No income records</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+<!-- Daily Expenses by Date -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-600">
+    <i class="bi bi-calendar-event me-2"></i>Daily Expenses
   </div>
-  <div class="col-md-7">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white fw-600"><i class="bi bi-arrow-down-circle text-danger me-2"></i>Expenses</div>
-      <div class="card-body p-0">
-        <table class="table table-sm kg-table mb-0">
-          <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead>
-          <tbody>
-            {% for e in expenses %}
-            <tr>
-              <td>{{ e.date }}</td>
-              <td><span class="badge bg-light text-dark">{{ e.category }}</span></td>
-              <td>{{ e.description or '—' }}</td>
-              <td class="text-danger fw-500">{{ "{:,.0f}".format(e.amount) }}</td>
-              <td>
-                <form method="POST" action="{{ url_for('family.delete_expense', eid=e.id) }}"
-                      onsubmit="return confirm('Delete this expense?')">
-                  <button class="btn btn-link text-danger p-0" style="font-size:.8rem;"><i class="bi bi-trash"></i></button>
-                </form>
-              </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5" class="text-center text-muted py-3">No expenses</td></tr>
+  <div class="card-body p-0">
+    {% for e in daily_expenses %}
+    <div class="border-bottom p-3">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="fw-500">{{ e.date.strftime('%d %B %Y') }}</div>
+          <div class="text-success fw-700">PKR {{ "{:,.0f}".format(e.total_amount) }}</div>
+          <ul class="mb-0 mt-1" style="font-size:.85rem;">
+            {% for item in e.items %}
+            <li>{{ item.name }}: PKR {{ "{:,.0f}".format(item.amount) }}</li>
             {% endfor %}
-          </tbody>
-        </table>
+          </ul>
+        </div>
+        <div class="d-flex gap-1">
+          <a href="{{ url_for('family.edit_daily_expense', eid=e.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+          <form method="POST" action="{{ url_for('family.delete_daily_expense', eid=e.id) }}" onsubmit="return confirm('Delete?')">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </div>
       </div>
     </div>
+    {% else %}
+    <div class="p-3 text-center text-muted">No daily expenses</div>
+    {% endfor %}
   </div>
 </div>
+
+<!-- Monthly Bills -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white fw-600">
+    <i class="bi bi-receipt me-2"></i>Monthly Bills
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-sm kg-table mb-0">
+      <thead><tr><th>Type</th><th>Amount</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for b in monthly_bills %}
+        <tr>
+          <td class="text-capitalize">{{ b.bill_type }}</td>
+          <td>PKR {{ "{:,.0f}".format(b.amount) }}</td>
+          <td>{{ b.date.strftime('%d %b') }}</td>
+          <td>
+            <a href="{{ url_for('family.edit_monthly_bill', bid=b.id) }}" class="btn btn-xs btn-outline-primary">Edit</a>
+            <form method="POST" action="{{ url_for('family.delete_monthly_bill', bid=b.id) }}" class="d-inline" onsubmit="return confirm('Delete?')">
+              <button type="submit" class="btn btn-xs btn-outline-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted">No bills</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function addItem() {
+  const div = document.createElement('div');
+  div.className = 'row g-2 mb-2 item-row';
+  div.innerHTML = '<div class="col-7"><input type="text" name="item_name[]" class="form-control form-control-sm" placeholder="Item name" required></div><div class="col-4"><input type="number" name="item_amount[]" class="form-control form-control-sm" placeholder="Amount" required></div><div class="col-1"><button type="button" class="btn btn-sm btn-outline-danger" onclick="this.parentElement.parentElement.remove()">×</button></div>';
+  document.getElementById('itemList').appendChild(div);
+}
+</script>
 {% endblock %}

@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import func
 from models import (TransportIncome, TransportExpense,
                     MonthlyFee, SchoolExpense,
-                    RentalIncome, FamilyExpense, Loan)
+                    DailyExpense, MonthlyBill, Loan)
 from extensions import db
 from datetime import datetime
 
@@ -55,16 +55,17 @@ def index():
     ).scalar() or 0
     
     # ── Family ─────────────────────────────────────────────────────────────
-    f_income  = filter_by_owner(
-        db.session.query(func.sum(RentalIncome.amount)).filter_by(month=month),
-        RentalIncome.owner_id
+    f_received = filter_by_owner(
+        db.session.query(func.sum(DailyExpense.total_amount)).filter_by(month=month, is_deleted=False),
+        DailyExpense.owner_id
     ).scalar() or 0
-    f_expense = filter_by_owner(
-        db.session.query(func.sum(FamilyExpense.amount)).filter_by(month=month),
-        FamilyExpense.owner_id
+    f_bills = filter_by_owner(
+        db.session.query(func.sum(MonthlyBill.amount)).filter_by(month=month, is_deleted=False),
+        MonthlyBill.owner_id
     ).scalar() or 0
+    f_expense = f_received + f_bills
     
-    total_income  = t_income + s_income + f_income
+    total_income  = t_income + s_income + f_received
     total_expense = t_expense + s_expense + f_expense
     net_balance   = total_income - total_expense
     
@@ -90,12 +91,12 @@ def index():
         inc = (
             (filter_by_owner(db.session.query(func.sum(TransportIncome.amount)).filter_by(month=m), TransportIncome.owner_id).scalar() or 0) +
             (filter_by_owner(db.session.query(func.sum(MonthlyFee.amount)).filter_by(month=m, status='paid'), MonthlyFee.owner_id).scalar() or 0) +
-            (filter_by_owner(db.session.query(func.sum(RentalIncome.amount)).filter_by(month=m), RentalIncome.owner_id).scalar() or 0)
+            (filter_by_owner(db.session.query(func.sum(DailyExpense.total_amount)).filter_by(month=m, is_deleted=False), DailyExpense.owner_id).scalar() or 0)
         )
         exp = (
             (filter_by_owner(db.session.query(func.sum(TransportExpense.amount)).filter_by(month=m), TransportExpense.owner_id).scalar() or 0) +
             (filter_by_owner(db.session.query(func.sum(SchoolExpense.amount)).filter_by(month=m), SchoolExpense.owner_id).scalar() or 0) +
-            (filter_by_owner(db.session.query(func.sum(FamilyExpense.amount)).filter_by(month=m), FamilyExpense.owner_id).scalar() or 0)
+            (filter_by_owner(db.session.query(func.sum(MonthlyBill.amount)).filter_by(month=m, is_deleted=False), MonthlyBill.owner_id).scalar() or 0)
         )
         chart_income.append(round(inc, 2))
         chart_expense.append(round(exp, 2))
@@ -104,7 +105,7 @@ def index():
         month=month,
         t_income=t_income,   t_expense=t_expense,   t_profit=t_income-t_expense,
         s_income=s_income,   s_expense=s_expense,   s_profit=s_income-s_expense,
-        f_income=f_income,   f_expense=f_expense,   f_profit=f_income-f_expense,
+        f_income=f_received,   f_expense=f_expense,   f_profit=f_received-f_expense,
         total_income=total_income,
         total_expense=total_expense,
         net_balance=net_balance,

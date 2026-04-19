@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Edit Student{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+  <a href="{{ url_for('school.van_detail', vid=student.van_id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
+    Edit Student — {{ student.name }}
+  </h4>
+</div>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-600">
+        <i class="bi bi-pencil-square me-2"></i>Update Student
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Student Name</label>
+            <input type="text" name="name" class="form-control" value="{{ student.name }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Class</label>
+            <input type="text" name="class_name" class="form-control" value="{{ student.class_name or '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Address</label>
+            <input type="text" name="address" class="form-control" value="{{ student.address or '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Monthly Fee (PKR)</label>
+            <input type="number" name="monthly_fee" class="form-control" value="{{ student.monthly_fee }}" required>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>Save Changes
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

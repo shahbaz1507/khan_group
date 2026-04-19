@@ -107,7 +107,7 @@
         <h6 class="fw-600 mb-0"><i class="bi bi-house-heart me-2 text-warning"></i>Family</h6>
       </div>
       <div class="card-body">
-        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Rental Income</span><strong class="text-success">PKR {{ "{:,.0f}".format(f_income) }}</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Amount Received</span><strong class="text-success">PKR {{ "{:,.0f}".format(f_income) }}</strong></div>
         <div class="d-flex justify-content-between mb-1"><span class="text-muted" style="font-size:.85rem;">Household Exp.</span><strong class="text-danger">PKR {{ "{:,.0f}".format(f_expense) }}</strong></div>
         <hr class="my-2">
         <div class="d-flex justify-content-between"><span class="fw-600" style="font-size:.85rem;">Net</span><strong class="{% if f_profit>=0 %}text-success{% else %}text-danger{% endif %}">PKR {{ "{:,.0f}".format(f_profit) }}</strong></div>

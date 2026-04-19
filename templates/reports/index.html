@@ -6,8 +6,46 @@
   <h4 class="mb-0 fw-700" style="font-family:'Playfair Display',serif;">
     <i class="bi bi-file-earmark-bar-graph me-2"></i>Reports & PDF Export
   </h4>
-  <small class="text-muted">Generate downloadable financial reports for any date range</small>
+  <small class="text-muted">Generate downloadable financial reports</small>
 </div>
+
+{% if current_user.role == 'admin' %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body pb-3">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label form-label-sm">Start Date</label>
+        <input type="date" id="startDate" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label form-label-sm">End Date</label>
+        <input type="date" id="endDate" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label form-label-sm">Module</label>
+        <select id="moduleSelect" class="form-select form-select-sm">
+          <option value="all">All Modules</option>
+          <option value="transport">Khan Transport</option>
+          <option value="school">Khan School</option>
+          <option value="family">Khan Family</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button onclick="generateCustomReport()" class="btn btn-primary btn-sm w-100">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Generate
+        </button>
+      </div>
+    </div>
+    <div class="row mt-2">
+      <div class="col-auto">
+        <button onclick="generateCustomReport(true)" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-download me-1"></i>Download
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 <div class="row g-3">
   <!-- Daily Report -->
@@ -40,7 +78,7 @@
     </div>
   </div>
 
-  <!-- Custom Range -->
+  <!-- Custom Range Legacy -->
   <div class="col-md-4">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body p-4">
@@ -48,11 +86,11 @@
         <h5 class="fw-700 text-center">Custom Range</h5>
         <div class="mb-2">
           <label class="form-label form-label-sm">Start Date</label>
-          <input type="date" id="startDate" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
+          <input type="date" id="startDateOld" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
         </div>
         <div class="mb-3">
           <label class="form-label form-label-sm">End Date</label>
-          <input type="date" id="endDate" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
+          <input type="date" id="endDateOld" class="form-control form-control-sm" value="{{ today.strftime('%Y-%m-%d') }}">
         </div>
         <button onclick="openCustomReport()" class="btn btn-success w-100">
           <i class="bi bi-file-earmark-pdf me-2"></i>Generate PDF
@@ -73,9 +111,18 @@
 
 {% block extra_js %}
 <script>
-function openCustomReport() {
+function generateCustomReport(download) {
   const start = document.getElementById('startDate').value;
-  const end   = document.getElementById('endDate').value;
+  const end = document.getElementById('endDate').value;
+  const module = document.getElementById('moduleSelect').value;
+  if (!start || !end) { alert('Please select both dates.'); return; }
+  if (start > end) { alert('Start date must be before end date.'); return; }
+  const dl = download ? '&download=true' : '';
+  window.open(`{{ url_for('reports.generate_pdf') }}?type=custom&start=${start}&end=${end}&module=${module}${dl}`, '_blank');
+}
+function openCustomReport() {
+  const start = document.getElementById('startDateOld').value;
+  const end   = document.getElementById('endDateOld').value;
   if (!start || !end) { alert('Please select both dates.'); return; }
   if (start > end) { alert('Start date must be before end date.'); return; }
   window.open(`{{ url_for('reports.generate_pdf') }}?type=custom&start=${start}&end=${end}`, '_blank');

@@ -108,6 +108,29 @@
     </div>
   </div>
 
+  {% if module == 'all' and (t_incomes or s_fees or f_incomes) %}
+  <div class="summary-grid" style="margin-bottom:16px;">
+    {% if t_incomes or t_expenses %}
+    <div class="summary-box" style="border-color:#3b82f6;background:#eff6ff;">
+      <div class="label" style="color:#1e40af;">Transport</div>
+      <div class="value" style="color:#1e40af;">PKR {{ "{:,.0f}".format(t_income - t_expense) }}</div>
+    </div>
+    {% endif %}
+    {% if s_fees or s_expenses %}
+    <div class="summary-box" style="border-color:#06b6d4;background:#ecfeff;">
+      <div class="label" style="color:#0e7490;">Khan School</div>
+      <div class="value" style="color:#0e7490;">PKR {{ "{:,.0f}".format(s_income - s_expense) }}</div>
+    </div>
+    {% endif %}
+    {% if f_incomes or f_daily or f_bills %}
+    <div class="summary-box" style="border-color:#f59e0b;background:#fffbeb;">
+      <div class="label" style="color:#b45309;">Khan Family</div>
+      <div class="value" style="color:#b45309;">PKR {{ "{:,.0f}".format(f_income - f_expense) }}</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
   <!-- ── Transport Income ─────────────────────────────────────────────── -->
   {% if t_incomes %}
   <div class="section">
@@ -194,7 +217,7 @@
   <!-- ── Family Income ───────────────────────────────────────────────── -->
   {% if f_incomes %}
   <div class="section">
-    <div class="section-title">Family — Rental Income <span>PKR {{ "{:,.0f}".format(f_incomes | sum(attribute='amount')) }}</span></div>
+    <div class="section-title">Family — Rental Income <span>PKR {{ "{:,.0f}".format(f_income) }}</span></div>
     <table>
       <thead><tr><th>Source</th><th>Month</th><th>Note</th><th class="text-right">Amount (PKR)</th></tr></thead>
       <tbody>
@@ -211,19 +234,41 @@
   </div>
   {% endif %}
 
-  <!-- ── Family Expenses ────────────────────────────────────────────── -->
-  {% if f_expenses %}
+  <!-- ── Family Daily Expenses ───────────────────────────────────────── -->
+  {% if f_daily %}
   <div class="section">
-    <div class="section-title">Family — Household Expenses <span>PKR {{ "{:,.0f}".format(f_expenses | sum(attribute='amount')) }}</span></div>
+    <div class="section-title">Family — Daily Expenses <span>PKR {{ "{:,.0f}".format(f_daily | sum(attribute='total_amount')) }}</span></div>
     <table>
-      <thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <thead><tr><th>Date</th><th>Items</th><th class="text-right">Amount (PKR)</th></tr></thead>
       <tbody>
-        {% for e in f_expenses %}
+        {% for e in f_daily %}
         <tr>
           <td>{{ e.date }}</td>
-          <td><span class="badge badge-r">{{ e.category }}</span></td>
-          <td>{{ e.description or '—' }}</td>
-          <td class="text-right text-red">{{ "{:,.0f}".format(e.amount) }}</td>
+          <td>
+            {% for item in e.items %}
+            <span class="badge badge-r">{{ item.name }}: PKR {{ "{:,.0f}".format(item.amount) }}</span>
+            {% endfor %}
+          </td>
+          <td class="text-right text-red">{{ "{:,.0f}".format(e.total_amount) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- ── Family Monthly Bills ───────────────────────────────────────── -->
+  {% if f_bills %}
+  <div class="section">
+    <div class="section-title">Family — Monthly Bills <span>PKR {{ "{:,.0f}".format(f_bills | sum(attribute='amount')) }}</span></div>
+    <table>
+      <thead><tr><th>Type</th><th>Date</th><th class="text-right">Amount (PKR)</th></tr></thead>
+      <tbody>
+        {% for b in f_bills %}
+        <tr>
+          <td class="text-capitalize">{{ b.bill_type }}</td>
+          <td>{{ b.date }}</td>
+          <td class="text-right text-red">{{ "{:,.0f}".format(b.amount) }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -252,7 +297,7 @@
   {% endif %}
 
   <!-- No data message -->
-  {% if not t_incomes and not t_expenses and not s_fees and not s_expenses and not f_incomes and not f_expenses %}
+  {% if not t_incomes and not t_expenses and not s_fees and not s_expenses and not f_incomes and not f_daily and not f_bills %}
   <div style="text-align:center;color:#94a3b8;padding:40px 0;">
     <div style="font-size:2rem;">📊</div>
     <p>No financial data found for this period.</p>
